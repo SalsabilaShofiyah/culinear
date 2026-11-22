@@ -1,0 +1,80 @@
+volumes:
+  katalog_data:   # database milik katalog-service
+  account_data:   # database milik account-service
+  review_data:    # database milik review-service
+
+x-pocketbase: &pocketbase
+  restart: unless-stopped
+  mem_limit: 128m
+  cpus: 0.5
+  environment:
+    PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?isi PB_ADMIN_EMAIL di file .env}
+    PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?isi PB_ADMIN_PASSWORD di file .env}
+
+services:
+  katalog-service:          # PocketBase #1: tempat dan hidangan
+    <<: *pocketbase
+    build:
+      context: ./pocketbase
+      args:
+        SERVICE: katalog
+    volumes:
+      - katalog_data:/pb_data
+    ports:
+      - "127.0.0.1:8091:8090"   # dashboard: http://127.0.0.1:8091/_/
+
+  account-service:          # PocketBase #2: users, rombongan, anggota
+    <<: *pocketbase
+    build:
+      context: ./pocketbase
+      args:
+        SERVICE: account
+    volumes:
+      - account_data:/pb_data
+    ports:
+      - "127.0.0.1:8092:8090"   # dashboard: http://127.0.0.1:8092/_/
+
+  review-service:           # PocketBase #3: ulasan
+    <<: *pocketbase
+    build:
+      context: ./pocketbase
+      args:
+        SERVICE: review
+    volumes:
+      - review_data:/pb_data
+    ports:
+      - "127.0.0.1:8093:8090"   # dashboard: http://127.0.0.1:8093/_/
+
+  gateway:                  # satu pintu masuk API
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - katalog-service
+      - account-service
+      - review-service
+
+  tunnel:                   # Cloudflare Tunnel permanen (named tunnel). Jalankan dengan: --profile tunnel
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN:-}
+    depends_on:
+      - gateway
+
+  quicktunnel:              # URL sementara trycloudflare.com tanpa akun. Jalankan dengan: --profile quick
+    image: cloudflare/cloudflared:latest
+    profiles: ["quick"]
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    command: tunnel --no-autoupdate --url http://gateway:80
+    depends_on:
+      - gateway

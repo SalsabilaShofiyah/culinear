@@ -1,0 +1,59 @@
+### Contoh request CuliNear. Ganti baseUrl sesuai kebutuhan.
+@baseUrl = https://culinear.stei.site/api
+# @baseUrl = http://localhost:8080/api
+
+### 1. Cek gateway
+GET {{baseUrl}}/health
+
+### 2. Daftar tempat (terbaru dulu)
+GET {{baseUrl}}/tempat?perPage=5&sort=-created
+
+### 3. Filter jenis Warisan
+GET {{baseUrl}}/tempat?filter=jenis='Warisan'
+
+### 4. Hidangan langka
+GET {{baseUrl}}/hidangan?filter=tingkat_langka='langka'
+
+### 5. Daftar akun uji
+POST {{baseUrl}}/auth/records
+Content-Type: application/json
+
+{
+  "email": "uji@example.com",
+  "password": "Password123",
+  "passwordConfirm": "Password123",
+  "peran": "wisatawan"
+}
+
+### 6. Login (simpan token)
+# @name login
+POST {{baseUrl}}/auth/auth-with-password
+Content-Type: application/json
+
+{
+  "identity": "uji@example.com",
+  "password": "Password123"
+}
+
+### 7. Buat rombongan (ganti pemilik dengan id pengguna dari login)
+POST {{baseUrl}}/rombongan
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "pemilik": "{{login.response.body.$.record.id}}",
+  "nama": "Keluarga Uji",
+  "kota_tujuan": "Bandung"
+}
+
+### 8. Tulis ulasan berlabel persona
+POST {{baseUrl}}/ulasan
+Content-Type: application/json
+
+{
+  "tempat_id": "ID_TEMPAT",
+  "penulis": "Tia",
+  "persona": "balita",
+  "rating": 4,
+  "komentar": "Ada nursery room dan kursi bayi."
+}
