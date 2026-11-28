@@ -1,5 +1,5 @@
 ### Contoh request CuliNear. Ganti baseUrl sesuai kebutuhan.
-@baseUrl = https://culinear.stei.site/api
+@baseUrl = https://thedeadliners.stei.site/api
 # @baseUrl = http://localhost:8080/api
 
 ### 1. Cek gateway

@@ -3,7 +3,8 @@
 CuliNear adalah platform rekomendasi tempat makan dan rute kuliner untuk wisatawan, dengan ulasan yang diberi label persona (balita, lansia, pengguna kursi roda) dan Skor Kecocokan Rombongan. Repositori ini berisi microservice inti untuk Tugas 2 Tugas Besar TST (II3160) x PAWM (II3140), kelompok TheDeadliners, kelas K02.
 
 - Anggota: Tiara Clianta Andiwi (18224078) dan Salsabila Shofiyah (18224088)
-- URL API: https://culinear.stei.site/api
+- URL API: https://thedeadliners.stei.site/api
+- Repositori: https://github.com/SalsabilaShofiyah/culinear
 - Teknologi: PocketBase 0.40.5, Nginx 1.28, Docker Compose, Cloudflare Tunnel
 
 ## Arsitektur
@@ -17,6 +18,8 @@ Request masuk lewat Cloudflare Tunnel ke gateway Nginx. Gateway meneruskan ke ti
 | review-service | koleksi `ulasan` | `/api/ulasan` |
 
 Semua kontainer memakai `restart: unless-stopped` serta batas memori dan CPU. Port dashboard PocketBase hanya terbuka di localhost.
+
+Saat ini seluruh tumpukan dijalankan di laptop karena STB kelompok masih tertinggal di laboratorium. Alamat tetapnya dipasang oleh asisten pada tunnel kelas (`thedeadliners.stei.site`, path `/api` diteruskan ke `localhost:80`). Agar `localhost:80` itu menuju gateway, kontainer tunnel memakai `network_mode: "service:gateway"` pada `docker-compose.yml`.
 
 Pemetaan ke desain DDD: katalog-service mewakili konteks Katalog Kuliner, account-service mewakili Akun dan Peran serta Profil Rombongan dan Persona, dan review-service mewakili Ulasan Persona. Rute Kuliner dan Skor Kecocokan Rombongan dikerjakan pada tahap integrasi.
 
@@ -54,7 +57,7 @@ Autentikasi berbasis API key untuk server ke server (header `X-API-Key`) belum d
 ## Contoh request
 
 ```bash
-BASE=https://culinear.stei.site/api
+BASE=https://thedeadliners.stei.site/api
 curl $BASE/health
 curl "$BASE/tempat?perPage=2&sort=-created"
 curl -X POST $BASE/auth/records -H "Content-Type: application/json" \
