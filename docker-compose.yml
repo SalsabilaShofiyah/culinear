@@ -62,6 +62,7 @@ services:
   tunnel:                   # Cloudflare Tunnel permanen (named tunnel). Jalankan dengan: --profile tunnel
     image: cloudflare/cloudflared:latest
     profiles: ["tunnel"]
+    network_mode: "service:gateway"
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
