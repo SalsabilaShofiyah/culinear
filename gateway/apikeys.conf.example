@@ -1,0 +1,6 @@
+# Salin file ini menjadi apikeys.conf lalu ganti nilainya. Jangan di-commit.
+# Satu baris per kelompok. Contoh isi baris  "kunci-acak-32-karakter" 1;   # nama kelompok
+map $http_x_api_key $partner_ok {
+    default 0;
+    "GANTI_DENGAN_KUNCI_UJI" 1;   # kunci uji internal
+}

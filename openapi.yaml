@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: CuliNear API
+  version: 1.0.0
+  description: >
+    Microservice inti CuliNear (katalog kuliner, akun dan rombongan, ulasan berpersona).
+    Pengguna aplikasi memakai JWT (Bearer). Kelompok lain memakai API key pada jalur /partner.
+servers:
+  - url: https://thedeadliners.stei.site/api
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  parameters:
+    page:
+      name: page
+      in: query
+      schema: { type: integer, default: 1 }
+    perPage:
+      name: perPage
+      in: query
+      schema: { type: integer, default: 30 }
+    filter:
+      name: filter
+      in: query
+      description: Filter PocketBase, misalnya jenis='Warisan'
+      schema: { type: string }
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Daftar:
+      description: Daftar data (format PocketBase, field items, page, perPage, totalItems, totalPages)
+      content:
+        application/json:
+          schema: { type: object }
+    Tidakadaakses:
+      description: Token atau API key salah
+paths:
+  /health:
+    get:
+      summary: Cek gateway
+      responses:
+        '200': { description: 'Respons {"gateway":"ok"}' }
+  /tempat:
+    get:
+      summary: Daftar tempat yang sudah dikurasi
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+  /tempat/{id}:
+    get:
+      summary: Detail satu tempat beserta cerita
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200': { description: Detail tempat }
+        '404': { description: Tidak ditemukan }
+  /hidangan:
+    get:
+      summary: Hidangan, dapat difilter per tempat
+      parameters:
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+  /ulasan:
+    get:
+      summary: Ulasan berpersona
+      parameters:
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+    post:
+      summary: Tambah ulasan berlabel persona
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tempat_id, penulis, persona, rating]
+              properties:
+                tempat_id: { type: string }
+                penulis: { type: string }
+                persona: { type: string, enum: [umum, balita, lansia, kursi_roda] }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                komentar: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Ulasan tersimpan }
+        '400': { description: Data tidak valid }
+  /auth/records:
+    post:
+      summary: Daftar akun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, passwordConfirm, peran]
+              properties:
+                email: { type: string }
+                password: { type: string }
+                passwordConfirm: { type: string }
+                peran: { type: string, enum: [wisatawan, pemilik_tempat, warga_lokal] }
+      responses:
+        '200': { description: Akun dibuat }
+        '400': { description: Data tidak valid }
+  /auth/auth-with-password:
+    post:
+      summary: Login, mengembalikan token JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identity, password]
+              properties:
+                identity: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: Berisi token dan data pengguna }
+        '400': { description: Email atau kata sandi salah }
+  /rombongan:
+    get:
+      summary: Rombongan milik pengguna
+      security: [ { BearerAuth: [] } ]
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+        '401': { $ref: '#/components/responses/Tidakadaakses' }
+    post:
+      summary: Buat rombongan
+      security: [ { BearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pemilik, nama]
+              properties:
+                pemilik: { type: string }
+                nama: { type: string, minLength: 3 }
+                kota_tujuan: { type: string }
+      responses:
+        '200': { description: Rombongan dibuat }
+  /anggota:
+    get:
+      summary: Anggota rombongan
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+    post:
+      summary: Tambah anggota beserta persona
+      security: [ { BearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rombongan, nama, persona]
+              properties:
+                rombongan: { type: string }
+                nama: { type: string, minLength: 2 }
+                persona: { type: string, enum: [umum, balita, lansia, kursi_roda] }
+      responses:
+        '200': { description: Anggota ditambahkan }
+  /anggota/{id}:
+    delete:
+      summary: Hapus anggota
+      security: [ { BearerAuth: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '204': { description: Terhapus }
+  /partner/tempat:
+    get:
+      summary: Daftar tempat untuk kelompok lain
+      security: [ { ApiKey: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+        '401': { $ref: '#/components/responses/Tidakadaakses' }
+  /partner/hidangan:
+    get:
+      summary: Hidangan untuk kelompok lain
+      security: [ { ApiKey: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+        '401': { $ref: '#/components/responses/Tidakadaakses' }
+  /partner/ulasan:
+    get:
+      summary: Ulasan berpersona untuk kelompok lain
+      security: [ { ApiKey: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/filter'
+      responses:
+        '200': { $ref: '#/components/responses/Daftar' }
+        '401': { $ref: '#/components/responses/Tidakadaakses' }

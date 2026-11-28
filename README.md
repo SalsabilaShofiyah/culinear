@@ -52,7 +52,21 @@ Endpoint tempat, hidangan, dan ulasan bisa dipanggil tanpa kunci. Endpoint rombo
 2. Login lewat `POST /api/auth/auth-with-password` dengan `identity` dan `password`, lalu simpan `token` dari respons.
 3. Kirim header `Authorization: Bearer <token>`.
 
-Autentikasi berbasis API key untuk server ke server (header `X-API-Key`) belum diterapkan.
+### Akses untuk kelompok lain (X-API-Key)
+
+Kelompok lain memanggil jalur `/api/partner/...` dengan header `X-API-Key`. Jalur ini hanya mengizinkan GET dan dibatasi 10 permintaan per detik per kunci.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/api/partner/tempat` | Daftar tempat (mendukung `perPage`, `page`, `filter`) |
+| GET | `/api/partner/hidangan` | Hidangan, dapat difilter per tempat |
+| GET | `/api/partner/ulasan` | Ulasan berlabel persona |
+
+```bash
+curl -H "X-API-Key: <kunci>" "https://thedeadliners.stei.site/api/partner/tempat?perPage=2"
+```
+
+Kunci dibagikan satu per kelompok dan dapat dicabut dengan menghapus barisnya dari `gateway/apikeys.conf` (file ini tidak disimpan di repositori, contohnya ada di `gateway/apikeys.conf.example`). Kontrak lengkap ada di `openapi.yaml`. Untuk mencoba endpoint yang memakai login, hubungi kami untuk akun uji.
 
 ## Contoh request
 
@@ -76,6 +90,7 @@ Butuh Docker dan Docker Compose.
 
 ```bash
 cp .env.example .env     # isi PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD, dan TUNNEL_TOKEN (jika ada)
+cp gateway/apikeys.conf.example gateway/apikeys.conf   # ganti kunci uji dengan kunci acak
 docker compose --profile tunnel up -d --build   # alamat tetap, butuh TUNNEL_TOKEN
 # atau URL sementara tanpa token:
 docker compose --profile quick up -d --build

@@ -57,3 +57,9 @@ Content-Type: application/json
   "rating": 4,
   "komentar": "Ada nursery room dan kursi bayi."
 }
+
+
+### Jalur kelompok lain (butuh X-API-Key)
+@apiKey = ganti-dengan-kunci
+GET {{baseUrl}}/partner/tempat?perPage=2
+X-API-Key: {{apiKey}}
